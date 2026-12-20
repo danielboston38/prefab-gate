@@ -131,6 +131,20 @@ class BuildTest(unittest.TestCase):
         finally:
             os.utime(victim, (before.st_atime, before.st_mtime))
 
+    def test_swig_versions_stop_before_kicad_11(self):
+        """KiCad 11 removes the SWIG bindings the toolbar button is built on.
+        A SWIG version without kicad_version_max is offered to KiCad 11 users
+        and installs a button that cannot load. PCM assumes swig when runtime
+        is absent."""
+        for packed in (self.packed, self.submission):
+            for entry in packed["versions"]:
+                if entry.get("runtime", "swig") != "swig":
+                    continue
+                with self.subTest(version=entry["version"]):
+                    self.assertIn("kicad_version_max", entry)
+                    major = int(entry["kicad_version_max"].split(".")[0])
+                    self.assertLess(major, 11)
+
     def test_no_pycache_is_shipped(self):
         self.assertFalse([n for n in self.names if "__pycache__" in n])
         self.assertFalse([n for n in self.names if n.endswith(".pyc")])

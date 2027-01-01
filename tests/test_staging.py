@@ -5,9 +5,9 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                                "..", "kicad"))
+                                "..", "kicad", "plugin"))
 
-from plugin import staging  # noqa: E402
+import staging  # noqa: E402
 
 
 def _write(path, text):

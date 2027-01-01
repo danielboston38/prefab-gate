@@ -146,6 +146,20 @@ class TestCli(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("connector_facing_config", out.getvalue())
 
+    def test_a_board_format_it_cannot_place_is_a_gate_error(self):
+        # Exit 3, not a traceback and not a pass: the gate could not check.
+        with open("b.kicad_pcb", "w") as fh:
+            fh.write('(kicad_pcb (gr_line (start 0 0) (end 9 9) (layer "Edge.Cuts"))'
+                     ' (footprint "x" (property "Reference" "J2") (fp_line'
+                     ' (start 0 0) (end 1 1) (layer "F.CrtYd"))))')
+        with open("prefab-gate.json", "w") as fh:
+            json.dump({"connector_facing": {"J2": "left"}}, fh)
+        err = io.StringIO()
+        with redirect_stdout(io.StringIO()), redirect_stderr(err):
+            code = main(["check", "b.kicad_pcb"], deps=deps(CLEAN))
+        self.assertEqual(code, 3)
+        self.assertIn("J2", err.getvalue())
+
     def test_no_facing_skips_the_facing_rules(self):
         with open("prefab-gate.json", "w") as fh:
             json.dump({"connector_facing": {"J2": "left"}}, fh)

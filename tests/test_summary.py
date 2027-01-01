@@ -5,9 +5,10 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                                "..", "kicad"))
+                                "..", "kicad", "plugin"))
 
-from plugin import runner, summary  # noqa: E402
+import runner  # noqa: E402
+import summary  # noqa: E402
 
 
 def _result(verdict=None, messages="", stale=False, code=0):
@@ -79,6 +80,15 @@ class SummaryTest(unittest.TestCase):
         text = summary.summarise(_result(PASSED), "")
         self.assertIn("unsaved board", text)
         self.assertIn("unknown", text)
+
+
+class FormatUpgradeTest(unittest.TestCase):
+
+    def test_says_stale_fills_could_not_be_ruled_out(self):
+        result = runner.Result(0, {"passed": True}, "", False, True)
+        text = summary.summarise(result, "")
+        self.assertIn(summary.OLDER_FORMAT, text)
+        self.assertNotIn(summary.STALE_ZONES, text)
 
 
 if __name__ == "__main__":

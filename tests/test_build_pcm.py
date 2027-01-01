@@ -33,8 +33,8 @@ class BuildTest(unittest.TestCase):
         self.assertIn("metadata.json", self.names)
 
     def test_plugin_code_is_under_plugins(self):
-        for expected in ("plugins/__init__.py", "plugins/action.py",
-                         "plugins/staging.py", "plugins/runner.py",
+        for expected in ("plugins/plugin.json", "plugins/requirements.txt",
+                         "plugins/action.py", "plugins/staging.py", "plugins/runner.py",
                          "plugins/summary.py"):
             self.assertIn(expected, self.names)
 
@@ -144,6 +144,31 @@ class BuildTest(unittest.TestCase):
                     self.assertIn("kicad_version_max", entry)
                     major = int(entry["kicad_version_max"].split(".")[0])
                     self.assertLess(major, 11)
+
+    def test_plugin_json_names_files_that_ship(self):
+        """KiCad drops an action whose entrypoint or icon is missing, and the
+        only symptom is a button that never appears."""
+        with zipfile.ZipFile(self.archive) as zf:
+            plugin = json.loads(zf.read("plugins/plugin.json"))
+        self.assertEqual(self.packed["identifier"], plugin["identifier"])
+        self.assertEqual("python", plugin["runtime"]["type"])
+        self.assertTrue(plugin["actions"])
+        for action in plugin["actions"]:
+            for name in ([action["entrypoint"]] + action["icons-light"]
+                         + action["icons-dark"]):
+                self.assertIn(f"plugins/{name}", self.names)
+
+    def test_the_package_is_an_ipc_plugin(self):
+        """PCM assumes swig when runtime is absent, and KiCad 11 has no swig."""
+        self.assertEqual("ipc", self.packed["versions"][0]["runtime"])
+
+    def test_nothing_shipped_imports_pcbnew(self):
+        with zipfile.ZipFile(self.archive) as zf:
+            for name in self.names:
+                if name.endswith(".py"):
+                    with self.subTest(name=name):
+                        self.assertNotRegex(zf.read(name).decode(),
+                                            r"(?m)^\s*(import|from) pcbnew")
 
     def test_no_pycache_is_shipped(self):
         self.assertFalse([n for n in self.names if "__pycache__" in n])

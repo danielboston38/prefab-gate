@@ -221,3 +221,32 @@ class TestPadPlacementMatchesKicad(unittest.TestCase):
                 with self.subTest(ref=ref, pad=number):
                     self.assertAlmostEqual(x, kx, delta=0.01)
                     self.assertAlmostEqual(y, ky, delta=0.01)
+
+    def test_the_format_kicad_itself_saves_places_pads_the_same(self):
+        # KiCad 11 replaced a footprint's (at x y rot) with a (transform ...)
+        # block. Have the installed KiCad write the file, so that the next
+        # change to the format fails here and not on a user's toolbar.
+        parts = [("F1", "F", 30), ("B1", "B", 30)]
+        board_text = BOARD.replace(
+            "\t(net 0 \"\")\n",
+            "\t(net 0 \"\")\n" + "".join(_part(*p) for p in parts))
+        with tempfile.TemporaryDirectory() as tmp:
+            board = os.path.join(tmp, "board.kicad_pcb")
+            with open(board, "w") as fh:
+                fh.write(board_text)
+            subprocess.run([CLI, "pcb", "upgrade", "--force", board],
+                           capture_output=True, text=True, check=True)
+            with open(board) as fh:
+                saved = fh.read()
+        texts = [saved]
+        if "(scale 1 1)" in saved:
+            texts.append(saved.replace("(scale 1 1)", "(scale 2 1.5)"))
+        for text in texts:
+            kicad = self.kicad_pads(text)
+            ours = footprints(parse(text))
+            for ref, _, _ in parts:
+                for number, (x, y) in _pad_centres(ours[ref]).items():
+                    kx, ky = kicad[(ref, number)]
+                    with self.subTest(ref=ref, pad=number, scaled=text != saved):
+                        self.assertAlmostEqual(x, kx, delta=0.01)
+                        self.assertAlmostEqual(y, ky, delta=0.01)

@@ -6,9 +6,9 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                                "..", "kicad"))
+                                "..", "kicad", "plugin"))
 
-from plugin import runner  # noqa: E402
+import runner  # noqa: E402
 
 PASSING = {"passed": True, "blocking": [], "cosmetic": []}
 
@@ -75,6 +75,17 @@ class RunCheckTest(unittest.TestCase):
             self.board,
             main=_fake_main(stdout=json.dumps(PASSING), writes="(refilled)"))
         self.assertTrue(result.zones_were_stale)
+
+    def test_a_format_upgrade_is_not_reported_as_stale_fills(self):
+        """KiCad 11 rewrites a KiCad 10 board in its own format on save. That
+        changes the file whether or not any fill changed."""
+        _write(self.board, "(kicad_pcb\n\t(version 20260206)\n)")
+        result = runner.run_check(
+            self.board,
+            main=_fake_main(stdout=json.dumps(PASSING),
+                            writes="(kicad_pcb\n\t(version 20261031)\n)"))
+        self.assertFalse(result.zones_were_stale)
+        self.assertTrue(result.format_upgraded)
 
     def test_no_stale_report_when_the_board_is_untouched(self):
         result = runner.run_check(

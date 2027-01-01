@@ -291,6 +291,25 @@ marketplace manifest is at the **repository root**, in
 `"source": "./prefab-gate"` — a marketplace is added by bare repo reference,
 so the loader looks only at the root and finds nothing in a subdirectory.
 
+## Installing the KiCad toolbar button
+
+**Version 0.4.0 is for KiCad 11 only. If you are not using KiCad 11, do not
+install it. Use 0.3.0 instead.**
+
+Version 0.4.0 uses KiCad's IPC API, because KiCad 11 removes the SWIG bindings
+that 0.3.0 and earlier use.
+
+1. Build the package: `python3 kicad/build_pcm.py`
+2. In KiCad, turn on the API under Preferences > Plugins, and make sure a
+   Python 3.9 or newer interpreter is set there.
+3. In the Plugin and Content Manager, choose "Install from File" and pick
+   `dist/prefab-gate-0.4.0-pcm.zip`.
+
+KiCad then installs `kicad-python` into an environment of its own for the
+plugin, which needs a network connection. The button appears in the PCB editor
+when that finishes. The result window uses `tkinter`; if the interpreter has
+none, the result goes to KiCad's status bar instead.
+
 ## Licence
 
 The plugin is MIT — see `LICENSE` in this directory. The hardware in the rest

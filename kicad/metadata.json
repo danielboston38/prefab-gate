@@ -2,7 +2,7 @@
     "$schema": "https://go.kicad.org/pcm/schemas/v1",
     "name": "prefab-gate",
     "description": "Checks your design and refuses to ship a fab package with errors it already knows about.",
-    "description_full": "prefab-gate runs kicad-cli DRC with zone refill and schematic parity checking, classifies every finding as blocking or cosmetic, and reports whether the board is fit to fabricate.\n\nThe toolbar button checks and reports. It never writes to your project: the check runs against a copy of the board, schematic, project and custom-rules files in a temporary directory, because DRC refills zones and would otherwise rewrite the board open in your editor.\n\nStale zone fills are reported rather than silently repaired, and the dialog always names the file it read and when it was last saved, because unsaved editor changes cannot be detected reliably from a plugin.\n\nExporting a verified fab package - gerbers, drill, CPL and BOM, with a manifest pinning them to the board that was checked - is available from the command line version.",
+    "description_full": "KICAD 11 ONLY. If you are not using KiCad 11, do not install this version. Use 0.3.0 instead.\n\nprefab-gate runs kicad-cli DRC with zone refill and schematic parity checking, classifies every finding as blocking or cosmetic, and reports whether the board is fit to fabricate.\n\nThe toolbar button checks and reports. It never writes to your project: the check runs against a copy of the board, schematic, project and custom-rules files in a temporary directory, because DRC refills zones and would otherwise rewrite the board open in your editor.\n\nStale zone fills are reported rather than silently repaired, and the dialog always names the file it read and when it was last saved, because unsaved editor changes cannot be detected reliably from a plugin.\n\nExporting a verified fab package - gerbers, drill, CPL and BOM, with a manifest pinning them to the board that was checked - is available from the command line version.",
     "identifier": "com.github.danielboston38.prefab-gate",
     "type": "plugin",
     "author": {
@@ -24,10 +24,10 @@
     "tags": ["drc", "fabrication", "verification", "gerber", "design-review"],
     "versions": [
         {
-            "version": "0.3.0",
+            "version": "0.4.0",
             "status": "stable",
-            "kicad_version": "8.0",
-            "kicad_version_max": "10.99"
+            "runtime": "ipc",
+            "kicad_version": "11.0"
         }
     ]
 }

@@ -55,6 +55,19 @@ class TestFacingEdge(unittest.TestCase):
         self.assertEqual(
             facing.facing_edge(board(jack("J1", 30, 5, 270)), "J1"), "top")
 
+    def test_kicad_11_transform_places_like_at(self):
+        # KiCad 11 writes the placement as a transform block instead of (at).
+        text = board(jack("J1", 55, 30, 180)).replace(
+            "(at 55 30 180)",
+            "(transform (translate 55 30) (rotate 180) (scale 1 1))")
+        self.assertIn("(transform", text)
+        self.assertEqual(facing.facing_edge(text, "J1"), "right")
+
+    def test_a_footprint_with_no_known_placement_says_so(self):
+        text = board(jack("J1", 55, 30, 180)).replace("(at 55 30 180)", "")
+        with self.assertRaisesRegex(ValueError, "J1"):
+            facing.facing_edge(text, "J1")
+
     def test_a_flush_connector_still_counts(self):
         # Courtyard ends 0.5 mm inside the edge: a front-panel-flush jack.
         self.assertEqual(

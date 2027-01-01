@@ -9,7 +9,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from gate.ampacity import check as check_ampacity     # noqa: E402
-from gate.facing import RULES_FILE                     # noqa: E402
+from gate.facing import RULES_FILE, PlacementUnreadable  # noqa: E402
 from gate.facing import check as check_facing          # noqa: E402
 from gate.orientation import check as check_orientation  # noqa: E402
 from gate.position import check as check_position      # noqa: E402
@@ -327,7 +327,7 @@ def main(argv=None, deps=None) -> int:
         # ability to say so, which is the gate-error case, not exit 2.
         print(str(exc), file=sys.stderr)
         return 3
-    except ReportInvalid as exc:
+    except (ReportInvalid, PlacementUnreadable) as exc:
         # The gate could not check, which is not the same as checking and
         # failing. Exit 3 keeps that apart from a blocked board's exit 2.
         print(f"{exc}", file=sys.stderr)

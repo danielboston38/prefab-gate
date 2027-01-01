@@ -118,18 +118,43 @@ def footprints(tree):
     return {_reference(fp): fp for fp in _children(tree, "footprint")}
 
 
+class PlacementUnreadable(ValueError):
+    """A footprint's position is not written in a form this code knows."""
+
+
+def _placement(fp):
+    """(x, y, degrees, scale x, scale y) of a footprint.
+
+    KiCad 11 writes a ``transform`` block where KiCad 10 and older wrote
+    ``(at x y degrees)``.
+    """
+    at = _child(fp, "at")
+    if at:
+        return (float(at[1]), float(at[2]),
+                float(at[3]) if len(at) > 3 else 0.0, 1.0, 1.0)
+    transform = _child(fp, "transform") or []
+    moved = _xy(transform, "translate")
+    if moved is None:
+        raise PlacementUnreadable(
+            f"Cannot read where {_reference(fp)} is placed. The board may use a "
+            "file format newer than this version of prefab-gate knows.")
+    rotate = _child(transform, "rotate")
+    return (*moved, float(rotate[1]) if rotate else 0.0,
+            *(_xy(transform, "scale") or (1.0, 1.0)))
+
+
 def place(fp, points):
     """Footprint-local points in board coordinates.
 
     KiCad stores a back-side footprint's graphics and pads already mirrored, so
-    placing either side is the same rotate-then-translate. Its rotation is
-    counter-clockwise on screen, with y pointing down.
+    placing either side is the same scale, rotate, then translate. Its rotation
+    is counter-clockwise on screen, with y pointing down.
     """
-    at = _child(fp, "at")
-    x, y = float(at[1]), float(at[2])
-    theta = math.radians(float(at[3])) if len(at) > 3 else 0.0
+    x, y, degrees, sx, sy = _placement(fp)
+    theta = math.radians(degrees)
     c, s = math.cos(theta), math.sin(theta)
-    return [(x + lx * c + ly * s, y - lx * s + ly * c) for lx, ly in points]
+    return [(x + lx * sx * c + ly * sy * s, y - lx * sx * s + ly * sy * c)
+            for lx, ly in points]
 
 
 def _courtyard(fp):

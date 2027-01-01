@@ -1,9 +1,8 @@
 """Turn a runner Result into the text the dialog shows.
 
-Kept apart from action.py, which imports wx and pcbnew and so cannot be
-imported outside KiCad. The wording here is the part with obligations attached
-— the spec requires two specific statements — so it lives where tests can
-reach it.
+Kept apart from action.py, which talks to KiCad and opens windows. The wording
+here is the part with obligations attached — the spec requires two specific
+statements — so it lives where tests can reach it.
 """
 import datetime
 import os
@@ -14,6 +13,10 @@ WROTE_NOTHING = ("This check wrote nothing. Packaging stays on the command "
 STALE_ZONES = ("Your zone fills are stale. This check refilled them on a copy "
                "and did not touch your board — refill and save before "
                "exporting a fab package.")
+
+OLDER_FORMAT = ("This board was last saved by an older KiCad, so this check "
+                "cannot tell whether your zone fills are stale. Refill, save "
+                "in this KiCad, and check again.")
 
 
 def _last_saved(board_path):
@@ -66,6 +69,8 @@ def summarise(result, board_path):
 
     if result.zones_were_stale:
         lines += ["", STALE_ZONES]
+    if result.format_upgraded:
+        lines += ["", OLDER_FORMAT]
 
     lines += ["", WROTE_NOTHING]
     return "\n".join(lines)

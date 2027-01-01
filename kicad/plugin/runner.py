@@ -10,17 +10,20 @@ import hashlib
 import io
 import json
 import os
+import re
 import sys
 import tempfile
 from contextlib import redirect_stderr, redirect_stdout
 
-# Relative: PCM installs this package under a directory of its own choosing, so
-# the package name is not "plugin" once installed. An absolute import works in
-# the repo and breaks in the field.
-from . import staging
+# Absolute: KiCad runs action.py as a script, so the plugin's own directory is
+# on sys.path and there is no parent package to be relative to.
+import staging
 
 Result = collections.namedtuple(
-    "Result", "code verdict messages zones_were_stale")
+    "Result", "code verdict messages zones_were_stale format_upgraded",
+    defaults=(False,))
+
+_FORMAT_VERSION = re.compile(r"\(version\s+(\d+)\)")
 
 
 def _sha256(path):
@@ -29,6 +32,13 @@ def _sha256(path):
         for block in iter(lambda: handle.read(65536), b""):
             digest.update(block)
     return digest.hexdigest()
+
+
+def _format_version(path):
+    """The board file's format number, which sits in its first few lines."""
+    with open(path, errors="replace") as handle:
+        match = _FORMAT_VERSION.search(handle.read(1024))
+    return match.group(1) if match else None
 
 
 def _gate_main():
@@ -57,19 +67,24 @@ def run_check(board_path, main=None, hasher=None):
     message wording and so does this; its note also says the file "should be
     committed" while naming a path inside a temporary directory, which is true
     for the CLI and meaningless in a dialog.
+
+    The hash proves nothing when the board was last saved by an older KiCad:
+    saving converts the whole file to the new format. That is reported as its
+    own case instead of being blamed on the zones.
     """
     main = main or _gate_main()
     hasher = hasher or _sha256
 
     with tempfile.TemporaryDirectory(prefix="prefab-gate-") as staged_dir:
         board = staging.stage(board_path, staged_dir)
-        before = hasher(board)
+        before, format_before = hasher(board), _format_version(board)
 
         out, err = io.StringIO(), io.StringIO()
         with redirect_stdout(out), redirect_stderr(err):
             code = main(["check", board, "--json"])
 
-        stale = hasher(board) != before
+        changed = hasher(board) != before
+        upgraded = _format_version(board) != format_before
 
     raw = out.getvalue().strip()
     verdict = None
@@ -79,4 +94,6 @@ def run_check(board_path, main=None, hasher=None):
         except json.JSONDecodeError:
             verdict = None
     return Result(code=code, verdict=verdict,
-                  messages=err.getvalue().strip(), zones_were_stale=stale)
+                  messages=err.getvalue().strip(),
+                  zones_were_stale=changed and not upgraded,
+                  format_upgraded=upgraded)

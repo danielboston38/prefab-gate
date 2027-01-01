@@ -1,0 +1,22 @@
+{
+    "$schema": "https://go.kicad.org/api/schemas/v1",
+    "identifier": "com.github.danielboston38.prefab-gate",
+    "name": "prefab-gate",
+    "description": "Checks your design and refuses to ship a fab package with errors it already knows about.",
+    "runtime": {
+        "type": "python",
+        "min_version": "3.9"
+    },
+    "actions": [
+        {
+            "identifier": "check-board",
+            "name": "prefab-gate: check this board",
+            "description": "Run DRC with zone refill and schematic parity against a copy, and report what blocks fab.",
+            "show-button": true,
+            "scopes": ["pcb"],
+            "entrypoint": "action.py",
+            "icons-light": ["icon24.png"],
+            "icons-dark": ["icon24.png"]
+        }
+    ]
+}
